@@ -1,0 +1,22 @@
+{
+  "containerPort": 80,
+  "dockerfilePath": "Dockerfile",
+  "buildDir": "/",
+  "minNum": 0,
+  "maxNum": 5,
+  "cpu": 0.5,
+  "mem": 1,
+  "policyType": "cpu",
+  "policyThreshold": 60,
+  "initialDelaySeconds": 5,
+  "customLogs": "stdout",
+  "envParams": {
+    "PORT": "80",
+    "NODE_ENV": "production",
+    "TZ": "Asia/Shanghai",
+    "DB_AUTO_SYNC": "false",
+    "DB_POOL_MAX": "5"
+  },
+  "dataBaseName": "",
+  "executeSQLs": []
+}

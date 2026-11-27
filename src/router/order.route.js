@@ -1,10 +1,9 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿const Router = require('koa-router')
+﻿﻿const Router = require('koa-router')
 const moment = require('moment')
 const Order = require('../model/order.model')
 const Good = require('../model/good.model')
 const OrderGood = require('../model/order_good.model')
 const PayRecord = require('../model/pay_record.model')
-const Log = require('../model/log.model')
 const Setup = require('../model/setup.model')
 const TableColumn = require('../model/tablecolumn.model')
 const phoneDesensitize = require('../utils/phone.js')
@@ -152,13 +151,6 @@ orderRouter.post('/add', async (ctx, next) => {
         const createdPayRecords = await PayRecord.bulkCreate(payforData, { transaction });
         // 4.3 批量创建订单商品
         const createdOrderGoods = await OrderGood.bulkCreate(orderGoodData, { transaction });
-        // 4.4 记录操作日志（修复model未定义问题，建议改为具体模块名如"订单管理"）
-        const createdLog = await Log.create({
-            operator: orderModel.uid,
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: '订单管理', // 替换为实际模块名，避免未定义的model变量
-            content: `新增订单：${createdOrder.UUID || '未知ID'}` // 日志内容更具体
-        }, { transaction });
 
         // 5. 手动提交事务（所有操作成功后提交）
         await transaction.commit();
@@ -220,13 +212,6 @@ orderRouter.post('/addbymobile', async (ctx, next) => {
         //const createdPayRecords = await PayRecord.bulkCreate(payforData, { transaction });
         // 4.3 批量创建订单商品
         //const createdOrderGoods = await OrderGood.bulkCreate(orderGoodData, { transaction });
-        // 4.4 记录操作日志（修复model未定义问题，建议改为具体模块名如"订单管理"）
-        const createdLog = await Log.create({
-            operator: orderModel.uid,
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: '订单管理', // 替换为实际模块名，避免未定义的model变量
-            content: `新增订单：${createdOrder.id || '未知ID'}` // 日志内容更具体
-        }, { transaction });
 
         // 5. 手动提交事务（所有操作成功后提交）
         await transaction.commit();
@@ -296,12 +281,7 @@ orderRouter.post('/edit', async (ctx, next) => {
         })
 
         console.log(result)
-        Log.create({
-            operator: req.uid,
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: model,
-            content: '修改'
-        })
+
         ctx.response.status = 200;
         ctx.body = {
             code: 200,
@@ -332,12 +312,6 @@ orderRouter.post('/edit_order_base', async (ctx, next) => {
 
         let result = await Order.update(req, { where: { id: req.id } });
         console.log(result)
-        Log.create({
-            operator: req.uid,
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: model,
-            content: '修改基本内容:'+req.UUID
-        })
         ctx.response.status = 200;
         ctx.body = {
             code: 200,
@@ -368,13 +342,6 @@ orderRouter.post('/edit_order_good', async (ctx, next) => {
             { where: { UUID: UUID }, transaction });
         const createdOrderGoods = await OrderGood.bulkCreate(selGoodData, { transaction });
 
-
-        await Log.create({
-            operator: req.uid,
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: model,
-            content: '修改订单商品详情:'+req.UUID
-        }, { transaction });
 
         await transaction.commit();
         ctx.response.status = 200;
@@ -408,12 +375,6 @@ orderRouter.post('/edit_fh', async (ctx, next) => {
         console.log(req)
         let result = await Order.update(req, { where: { UUID: req.UUID } });
         console.log(result)
-        Log.create({
-            operator: req.uid,
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: model,
-            content: '发货管理修改内容'
-        })
         ctx.response.status = 200;
         ctx.body = {
             code: 200,
@@ -461,12 +422,6 @@ orderRouter.post('/delete', async (ctx, next) => {
             }
         })
         console.log(result)
-        Log.create({
-            operator: req.uid,
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: model,
-            content: '删除'
-        })
         ctx.response.status = 200;
         ctx.body = {
             code: 200,
@@ -986,12 +941,6 @@ orderRouter.post('/delivery_1', async (ctx, next) => {
 
             console.log(i + "  " + JSON.stringify(rows[i]))
         }
-        await Log.create({
-            operator: req.uid,
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: "发货管理",
-            content: '数据显示'
-        })
         const p = { rows: rows, count: result.count }
         //console.log(JSON.stringify(p)) 
         ctx.response.status = 200;
@@ -1100,13 +1049,6 @@ orderRouter.post('/delivery', async (ctx, next) => {
     })
 
     if (orderList.length === 0) {
-      // 操作日志
-      await Log.create({
-        operator: req.uid || '',
-        createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-        module: "发货管理",
-        content: '数据显示，无匹配订单'
-      })
       ctx.body = {
         code: 200,
         msg: '查找成功',
@@ -1221,14 +1163,6 @@ orderRouter.post('/delivery', async (ctx, next) => {
       }
     })
 
-    // 写入操作日志
-    await Log.create({
-      operator: req.uid || '',
-      createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-      module: "发货管理",
-      content: `数据显示，查询到${resultRows.length}条订单`
-    })
-
     // 返回结果
     ctx.body = {
       code: 200,
@@ -1240,13 +1174,6 @@ orderRouter.post('/delivery', async (ctx, next) => {
     }
   } catch (err) {
     console.error('发货查询失败:', err)
-    // 异常日志记录
-    await Log.create({
-      operator: ctx.request.body?.uid || '',
-      createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-      module: "发货管理",
-      content: `查询异常：${err.message}`
-    }).catch(logErr => console.error('日志写入失败', logErr))
 
     ctx.body = {
       code: 201,
@@ -1312,14 +1239,6 @@ orderRouter.post('/batch_delivery', async (ctx, next) => {
         });
 
     
-    // 写入操作日志
-    await Log.create({
-      operator: req.uid || '',
-      createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-      module: "发货管理",
-      content: `批量发货，处理${updateNum[0]}条订单`
-    })
-
     // 返回结果
     ctx.body = {
       code: 200,
@@ -1328,13 +1247,6 @@ orderRouter.post('/batch_delivery', async (ctx, next) => {
     }
   } catch (err) {
     console.error('批量发货失败:', err)
-    // 异常日志记录
-    await Log.create({
-      operator: req.uid || '',
-      createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-      module: "发货管理",
-      content: `查询异常：${err.message}`
-    }).catch(logErr => console.error('日志写入失败', logErr))
 
     ctx.body = {
       code: 201,
@@ -1363,12 +1275,6 @@ orderRouter.post('/sh_pagelist', async (ctx, next) => {
             order: [['createDt', 'DESC']]
         })
         console.log(result)
-        Log.create({
-            operator: req.uid,
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: "售后查询",
-            content: '数据显示'
-        })
         ctx.response.status = 200;
         ctx.body = {
             code: 200,
@@ -1530,13 +1436,6 @@ orderRouter.post('/sh_searchV', async (ctx, next) => {
         });
          
         
-        // 记录日志
-        await Log.create({
-            operator: req.uid || '',
-            createDt: moment().format('YYYY-MM-DD HH:mm:ss'),
-            module: '售后查询',
-            content: '查找'
-        })
         ctx.status = 200;
         ctx.body = {
             code: 200,

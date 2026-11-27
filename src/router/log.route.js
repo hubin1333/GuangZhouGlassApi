@@ -54,31 +54,31 @@ logRouter.post('/find', async (ctx, next) => {
     }
 }) 
 
-logRouter.post('/add', async (ctx, next) => {
-    try {
-        //console.log('新增操作!')
-        let req = ctx.request.body
-        console.log(req) 
-        req.operator = req.uid  
-        req.createDt = moment().format('YYYY-MM-DD HH:mm:ss')
-        let result = await Log.create(req)
-        //console.log(result)
-        //新增操作
-        ctx.response.status = 200;
-        ctx.body = {
-            code: 200,
-            msg: '数据提交成功',
-            data: result
-        }    
-    } catch (err) {
-        console.log("新增失败:" + err)
-        ctx.body = {
-            code: 201,
-            msg: '数据提交失败',
-            data: err
-        }
-    }
-}) 
+// logRouter.post('/add', async (ctx, next) => {
+//     try {
+//         //console.log('新增操作!')
+//         let req = ctx.request.body
+//         console.log(req) 
+//         req.operator = req.uid  
+//         req.createDt = moment().format('YYYY-MM-DD HH:mm:ss')
+//         let result = await Log.create(req)
+//         //console.log(result)
+//         //新增操作
+//         ctx.response.status = 200;
+//         ctx.body = {
+//             code: 200,
+//             msg: '数据提交成功',
+//             data: result
+//         }    
+//     } catch (err) {
+//         console.log("新增失败:" + err)
+//         ctx.body = {
+//             code: 201,
+//             msg: '数据提交失败',
+//             data: err
+//         }
+//     }
+// }) 
 
 
 logRouter.post('/getlist', async (ctx, next) => {

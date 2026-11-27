@@ -1,4 +1,4 @@
-﻿//app 业务模块
+//app 业务模块
 const Koa = require('koa')
 const KoaBody = require('koa-body')
 const static  = require('koa-static')
@@ -19,6 +19,7 @@ const {countryRouter} = require('../router/country.route.js')
  
 const {menuRouter} = require('../router/menu.route.js') 
 const {authRouter} = require('../router/auth.route.js')  
+const {roleRouter} = require('../router/role.route.js')
  
 const { logRouter} =require('../router/log.route.js')
  
@@ -50,6 +51,9 @@ app.use(KoaBody({
 app.use(require('koa-static')('./public')) //供静态文件服务
 app.use(static(path.join(__dirname))) //供静态文件服务
 
+// 全局操作日志：所有 /api 请求写入 operator_log 表
+app.use(require('../middleware/operLog')())
+
 //console.log(__dirname + '/ '); 
 app.use(menuRouter.routes())
 app.use(authRouter.routes())  
@@ -73,5 +77,6 @@ app.use(moRouter.routes())
 app.use(deliveryRouter.routes())
 app.use(soRouter.routes())
 app.use(stockRouter.routes())
+app.use(roleRouter.routes())
 
 module.exports = app

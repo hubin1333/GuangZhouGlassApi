@@ -18,11 +18,8 @@
   "license": "ISC",
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
-    "archiver": "^7.0.1",
     "axios": "^1.6.8",
     "exceljs": "^3.4.0",
-    "fs-extra": "^11.3.2",
-    "js-sha1": "^0.7.0",
     "koa": "^2.14.2",
     "koa-body": "^4.0.1",
     "koa-cors": "^0.0.16",
@@ -37,8 +34,5 @@
     "sequelize": "^6.31.0",
     "silly-datetime": "^0.1.2",
     "tedious": "^16.0.0"
-  },
-  "devDependencies": {
-    "nodemo": "^1.0.0"
   }
 }

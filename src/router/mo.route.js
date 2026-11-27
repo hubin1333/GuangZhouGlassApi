@@ -46,40 +46,36 @@ router.get('/', (ctx) => {
 router.get('/pagelist', async (ctx) => {
   try {
     const req = ctx.request.query || {}
-    console.log('req:'+JSON.stringify(req));
-    const { pageNum = 1, pageSize = 10 } = req
-    const pageIndex = Number(pageNum)
-    const limit = Number(pageSize)
+    console.log('req:'+JSON.stringify(req)) 
+    const pageIndex = Number(req.pageNum || 1)
+    const limit = Number(req.pageSize || 10)
+    const offset = (pageIndex - 1) * limit
 
-    const param = { isDelete: 0 }
-    let searchModel = {}
-    if (req.searchModel) {
-        try {
-          searchModel = JSON.parse(req.searchModel);
-        } catch (e) {
-          searchModel = {};
-        }
+    const LIKE_FIELDS = ['orderNo', 'supplierName']
+    const EXACT_FIELDS = ['orderTime']
+
+    const where = { isDelete: 0 }
+
+    Object.entries(req).forEach(([key, value]) => {
+      if (!value && value !== 0) return
+      if (LIKE_FIELDS.includes(key)) {
+        where[key] = { [Op.like]: '%' + value + '%' }
+      } else if (EXACT_FIELDS.includes(key)) {
+        where[key] = value
       }
+    })
 
-    if (searchModel.orderNo) {
-      param.orderNo = { [Op.like]: `%${searchModel.orderNo}%` }
+    if (req.startDate || req.endDate) {
+      where.createTime = {}
+      if (req.startDate) where.createTime[Op.gte] = req.startDate + ' 00:00:00'
+      if (req.endDate) where.createTime[Op.lte] = req.endDate + ' 23:59:59'
     }
-    if (searchModel.supplierName) {
-      param.supplierName = searchModel.supplierName
-    } 
-    if (searchModel.orderStatus !== undefined && searchModel.orderStatus !== null && searchModel.orderStatus !== '') {
-      param.orderStatus = searchModel.orderStatus
-    }
-    if (searchModel.start && searchModel.end) {
-      param.orderTime = { [Op.between]: [searchModel.start, searchModel.end] }
-    }
-    console.log('param:'+JSON.stringify(param));
 
     const { count, rows } = await MoMain.findAndCountAll({
-      where: param,
+      where,
       order: [['id', 'DESC']],
       limit,
-      offset: (pageIndex - 1) * limit,
+      offset,
       include: [
         {
           model: MoDetail,

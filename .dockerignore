@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log*
+.git
+.gitignore
+.gitattributes
+.vscode
+.idea
+output
+*.zip
+*.rar
+*.exe
+auto.bat
+scf_bootstrap
+*.md
+.env
+.env.local

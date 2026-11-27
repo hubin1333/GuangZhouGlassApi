@@ -34,7 +34,9 @@ const Log = seq.define('log', {
     
 },{  
   timestamps: false,
-  tableName:'operator_log'  
+  tableName:'operator_log',
+  // 该表字段是驼峰命名，覆盖全局 underscored:true，避免 createDt 被映射成 create_dt
+  underscored: false
 })
 
 // 强制同步数据库(创建数据表)

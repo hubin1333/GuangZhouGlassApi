@@ -1,9 +1,8 @@
-﻿const Router = require('koa-router')
+﻿﻿const Router = require('koa-router')
 const path = require('path')
 const moment = require('moment')
 const Dep = require('../model/dep.model')
-const send = require('koa-send');
-const fse = require('fs-extra'); // 使用fs-extra代替fs
+const send = require('koa-send'); 
 const sequelize = require('../db/seq_mysql') 
 const {
     DataTypes,
@@ -11,6 +10,7 @@ const {
     QueryTypes
 } = require('sequelize')
 const Dict = require('../model/dict.model')
+const User = require('../model/user.model')
 
 const depRouter = new Router({
     prefix: '/api/dep'
@@ -279,7 +279,59 @@ depRouter.get('/pagelist', async (ctx) => {
   }
 })
   
+depRouter.get('/getDepWithChild', async (ctx) => {
+  try {
+    // 所有部门
+    const deps = await Dep.findAll({
+      order: [['id', 'ASC']],
+    })
+    // 所有用户（users.dep 存的是部门名称）
+    const users = await User.findAll({
+      order: [['id', 'ASC']],
+    })
 
+    const userMap = {}
+    users.forEach((user) => {
+      const key = user.dep || ''
+      if (!userMap[key]) userMap[key] = []
+      userMap[key].push(user)
+    })
+
+    // 员工行按部门表格的列名映射，避免在"编号/名称"列显示空白造成错位
+    const toChildRow = (user) => {
+      const data = user.get({ plain: true })
+      return {
+        ...data,
+        id: 'u' + data.id, // 加前缀，避免与部门 id 冲突（如用户 id=5 与部门 id=5）
+        userId: data.id, // 保留原始用户 id，供其它页面按数字 id 匹配
+        no: data.uid,
+        name: data.name,
+        isUser: true,
+      }
+    }
+
+    const rows = deps.map((dep) => {
+      const data = dep.toJSON()
+      data.users = userMap[data.name] || []
+      // 供前端树形表格折叠展示：子节点即该部门下的员工
+      data.children = data.users.map(toChildRow)
+      return data
+    })
+
+    ctx.body = {
+      code: 200,
+      msg: '查找成功',
+      data: { rows, count: rows.length },
+    }
+  } catch (err) {
+    console.error('getDepWithChild err:', err)
+    ctx.body = {
+      code: 201,
+      msg: '查找失败：' + err.message,
+      data: err,
+    }
+  }
+})
 
 module.exports = {
     depRouter

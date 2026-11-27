@@ -1,11 +1,10 @@
-﻿const fs=require('fs')
+const fs=require('fs')
 const path = require('path');
 const Router = require('koa-router')
 const axios = require('axios')
 const sequelize = require('../db/seq_mysql') 
 const moment = require('moment')
-const User = require('../model/user.model')
-const Log = require('../model/log.model')  
+const User = require('../model/user.model')  
 const Smscode = require('../model/smsCode.model')
 const {
     DataTypes,
@@ -394,13 +393,6 @@ userRouter.post('/login_uid', async (ctx, next) => {
         //     //     return
         //     // }
         // }
-        let param={
-            operator:req.uid,
-            createDt:moment().format('YYYY-MM-DD HH:mm:ss'),
-            module:'登录',
-            content:'用户登录'
-        }
-        await Log.create(param)
         ctx.response.status = 200;
         ctx.body = {
             code: 200,
@@ -472,6 +464,8 @@ userRouter.post('/add', async (ctx, next) => {
         console.log('新增操作!')
         let req = ctx.request.body
         console.log(req)
+        // 表单项未填主键时会传空字符串，必须删除该字段交给自增，否则会写入 int 列报错
+        if(req.id === '' || req.id === null || req.id === undefined) delete req.id
         let result = await User.create(req)
         console.log(result)
         //新增操作
@@ -485,7 +479,7 @@ userRouter.post('/add', async (ctx, next) => {
         console.log("用户新增失败:" + err)
         ctx.body = {
             code: 201,
-            msg: '数据提交失败',
+            msg: '数据提交失败'+ err.message,
             data: err
         }
     }
@@ -716,10 +710,11 @@ userRouter.post('/delmany', async (ctx, next) => {
 userRouter.post('/pagelist', async (ctx, next) => {
     try {
         console.log('User查找操作!')
-        let req = ctx.request.body
+        let req = ctx.request.body || {}
         console.log(req)
-        let pageIndex = req.pageNum
-        let pageSize = req.pageSize
+        // 前端把分页参数放在 query 里，body 为空时会导致 offset 算出 NaN，这里两种来源都兼容并给默认值
+        let pageIndex = Number(req.pageNum || ctx.query.pageNum || 1)
+        let pageSize = Number(req.pageSize || ctx.query.pageSize || 20)
         let result = await User.findAndCountAll({
             limit: pageSize,
             where: {

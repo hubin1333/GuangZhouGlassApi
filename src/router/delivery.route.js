@@ -31,42 +31,36 @@ router.get('/', (ctx) => {
 router.post('/pagelist', async (ctx) => {
   try {
     const req = ctx.request.body || {}
-    const { pageNum = 1, pageSize = 10, searchModel = {} } = req
-    const pageIndex = Number(pageNum)
-    const limit = Number(pageSize)
+    console.log('req:', JSON.stringify(req))
+    const pageIndex = Number(req.pageNum) || 1
+    const limit = Number(req.pageSize) || 10
+    const offset = (pageIndex - 1) * limit
 
-    const param = { isDelete: 0 }
+    const LIKE_FIELDS = ['orderNo']
+    const EXACT_FIELDS = ['customerId']
 
-    if (searchModel.outboundNo) {
-      param.outboundNo = { [Op.like]: `%${searchModel.outboundNo}%` }
-    }
-    if (searchModel.orderNo) {
-      param.orderNo = { [Op.like]: `%${searchModel.orderNo}%` }
-    }
-    if (searchModel.customerName) {
-      param.customerName = { [Op.like]: `%${searchModel.customerName}%` }
-    }
-    if (searchModel.customerId) {
-      param.customerId = searchModel.customerId
-    }
-    if (searchModel.warehouseId) {
-      param.warehouseId = searchModel.warehouseId
-    }
-    if (searchModel.outboundStatus !== undefined && searchModel.outboundStatus !== null && searchModel.outboundStatus !== '') {
-      param.outboundStatus = searchModel.outboundStatus
-    }
-    if (searchModel.outboundType !== undefined && searchModel.outboundType !== null && searchModel.outboundType !== '') {
-      param.outboundType = searchModel.outboundType
-    }
-    if (searchModel.start && searchModel.end) {
-      param.outboundTime = { [Op.between]: [searchModel.start, searchModel.end] }
+    const where = { isDelete: 0 }
+
+    Object.entries(req).forEach(([key, value]) => {
+      if (!value && value !== 0) return
+      if (LIKE_FIELDS.includes(key)) {
+        where[key] = { [Op.like]: '%' + value + '%' }
+      } else if (EXACT_FIELDS.includes(key)) {
+        where[key] = value
+      }
+    })
+
+    if (req.startDate || req.endDate) {
+      where.createTime = {}
+      if (req.startDate) where.createTime[Op.gte] = req.startDate + ' 00:00:00'
+      if (req.endDate) where.createTime[Op.lte] = req.endDate + ' 23:59:59'
     }
 
     const { count, rows } = await DeliveryMain.findAndCountAll({
-      where: param,
+      where,
       order: [['id', 'DESC']],
       limit,
-      offset: (pageIndex - 1) * limit,
+      offset,
       include: [
         {
           model: DeliveryDetail,
@@ -165,6 +159,8 @@ async function revertDeliveryFromStock(deliveryId, transaction) {
       continue
     }
 
+    const moLineId = activeLine.moLineId || null
+
     const prevHistory = await Stock.findOne({
       where: {
         goodsModel,
@@ -192,7 +188,7 @@ async function revertDeliveryFromStock(deliveryId, transaction) {
 
     const key = `${goodsModel || ''}|${goodsColor || ''}`
     if (!balanceUpdates[key]) {
-      balanceUpdates[key] = { goodsModel, goodsColor,soLineId,moLineId, total: 0 }
+      balanceUpdates[key] = { goodsModel, goodsColor, soLineId, moLineId, total: 0 }
     }
     balanceUpdates[key].total += qty
   }
@@ -240,10 +236,10 @@ async function applyDeliveryToStock(deliveryId, transaction) {
       raw: true,
     })
 
-    // if (!prevLine) {
-    //   console.warn('applyDeliveryToStock: 未找到对应的库存入库记录', { goodsModel, goodsColor, soLineId })
-    //   continue
-    // }
+    if (!prevLine) {
+      console.warn('applyDeliveryToStock: 未找到对应的库存入库记录', { goodsModel, goodsColor, soLineId })
+      continue
+    }
 
     await Stock.update(
       { status: 'history' },
@@ -404,7 +400,7 @@ router.put('/editWithDetails', async (ctx) => {
     }
   } catch (err) {
     if (transaction) await transaction.rollback()
-    console.error('editWithDetails err:', err)
+    console.error('editWithDetails err:', err.stack)
     ctx.body = {
       code: 500,
       msg: '出库单修改失败：' + err.message,

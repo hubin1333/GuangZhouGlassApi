@@ -10,7 +10,7 @@
     },
     {
         "label": "货品描述",
-        "prop": "good.goodsDesc",
+        "prop": "goodInfo.goodsDesc",
         "minWidth": "250px",
         "align": "center",
         "type": "input",
@@ -28,7 +28,7 @@
     },
     {
         "label": "尺寸",
-        "prop": "good.goodsSize",
+        "prop": "goodInfo.goodsSize",
         "minWidth": "160px",
         "align": "center",
         "type": "input",

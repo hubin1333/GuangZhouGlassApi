@@ -28,34 +28,37 @@ router.get('/', (ctx) => {
 //查询订单列表
 router.get('/pagelist', async (ctx) => {
   try {
-    const req = ctx.request.body || {}
-    const { pageNum = 1, pageSize = 10, searchModel = {} } = req
-    const pageIndex = Number(pageNum)
-    const limit = Number(pageSize)
+    const req = ctx.request.query || {}
+    const pageIndex = Number(req.pageNum) || 1
+    const limit = Number(req.pageSize) || 10
+    const offset = (pageIndex - 1) * limit
 
-    const param = { isDelete: 0 }
+    const LIKE_FIELDS = ['orderNo', 'customerName', 'customerCode', 'remark', 'creater']
+    const EXACT_FIELDS = ['id', 'orderStatus', 'supplierId', 'customerId']
 
-    if (searchModel.orderNo) {
-      param.orderNo = { [Op.like]: `%${searchModel.orderNo}%` }
-    }
-    if (searchModel.customerName) {
-      param.customerName = { [Op.like]: `%${searchModel.customerName}%` }
-    }
-    if (searchModel.customerId) {
-      param.customerId = searchModel.customerId
-    }
-    if (searchModel.orderStatus !== undefined && searchModel.orderStatus !== null && searchModel.orderStatus !== '') {
-      param.orderStatus = searchModel.orderStatus
-    }
-    if (searchModel.start && searchModel.end) {
-      param.orderTime = { [Op.between]: [searchModel.start, searchModel.end] }
+    const where = { isDelete: 0 }
+
+    Object.entries(req).forEach(([key, value]) => {
+      if (!value && value !== 0) return
+      if (LIKE_FIELDS.includes(key)) {
+        where[key] = { [Op.like]: '%' + value + '%' }
+      } else if (EXACT_FIELDS.includes(key)) {
+        where[key] = value
+      }
+    })
+
+    if (req.startDate || req.endDate) {
+      where.createTime = {}
+      if (req.startDate) where.createTime[Op.gte] = req.startDate + ' 00:00:00'
+      if (req.endDate) where.createTime[Op.lte] = req.endDate + ' 23:59:59'
     }
 
-    const { count, rows } = await soMain.findAndCountAll({
-      where: param,
+    const count = await soMain.count({ where })
+    const rows = await soMain.findAll({
+      where,
       order: [['id', 'DESC']],
       limit,
-      offset: (pageIndex - 1) * limit,
+      offset,
       include: [
         {
           model: soDetail,
@@ -64,7 +67,6 @@ router.get('/pagelist', async (ctx) => {
           where: { isDelete: 0 },
         },
       ],
-      distinct: true,
     })
 
     ctx.body = {

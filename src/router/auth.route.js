@@ -18,35 +18,51 @@ authRouter.get('/', (ctx, next) => {
 
 authRouter.post('/add', async (ctx, next) => {
     try {
-        let req = ctx.request.body
-        console.log(req)
-        const {userLists,menuLists,authLists} =req
-        for(let i=0;i<userLists.length;i++){
-            let item=userLists[i]
-            console.log('item'+item)
-            let findRst=await Auth.findOne({where:{roleid:item}})
-            //console.log('findRst:'+JSON.stringify(findRst))    
-            await Auth.destroy({ where: {roleid: item }})
-            menuLists.forEach(async ele => {
-                console.log('menu:'+ ele)
-                await Auth.create({roleid:item,menuid:ele,authtype:1})
-            });
-            authLists.forEach(async ele=>{
-                  console.log('auth:'+ ele)
-                await Auth.create({roleid:item,menuid:ele,authtype:2})
-            })  
-        }   
+        const req = ctx.request.body || {}
+        const { userLists = [], menuLists = [], authLists = [] } = req
+
+        if (!Array.isArray(userLists) || userLists.length === 0) {
+            ctx.body = { code: 201, msg: '请先选择需要设置权限的用户!', data: null }
+            return
+        }
+        if (!Array.isArray(menuLists) || menuLists.length === 0) {
+            ctx.body = { code: 201, msg: '菜单权限不能为空!', data: null }
+            return
+        }
+
+        // 先拼好所有待写入的权限行：菜单 authtype=1，按钮 authtype=2
+        const rows = []
+        userLists.forEach((roleid) => {
+            menuLists.forEach((menuid) => {
+                rows.push({ roleid, menuid, authtype: 1 })
+            })
+            authLists.forEach((menuid) => {
+                rows.push({ roleid, menuid, authtype: 2 })
+            })
+        })
+
+        // 同一事务内：删除这些用户的旧权限 -> 批量写入新权限
+        await sequelize.transaction(async (t) => {
+            await Auth.destroy({
+                where: { roleid: userLists },
+                transaction: t,
+            })
+            if (rows.length > 0) {
+                await Auth.bulkCreate(rows, { transaction: t })
+            }
+        })
+
         ctx.response.status = 200;
         ctx.body = {
             code: 200,
             msg: '操作成功!',
-            data: 1,
+            data: rows.length,
         }
     } catch (err) {
         console.log(err)
         ctx.body = {
             code: 201,
-            msg: '操作失败!',
+            msg: '操作失败!' + err.message,
             data: err
         }
     }

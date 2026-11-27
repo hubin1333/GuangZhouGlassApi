@@ -34,7 +34,7 @@ roleRouter.post('/add', async (ctx, next) => {
     }
 })
 
-roleRouter.post('/edit', async (ctx, next) => {
+roleRouter.post('/update', async (ctx, next) => {
     //编辑操作
     try {
         console.log('编辑操作!')
@@ -123,16 +123,20 @@ roleRouter.post('/delmany', async (ctx, next) => {
     }
 })
 
-roleRouter.post('/pagelist', async (ctx, next) => {
+roleRouter.all('/pagelist', async (ctx, next) => {
     try {
-        console.log('User查找操作!')
-        let req = ctx.request.body
+        console.log('Role查找操作!')
+        // 同时支持 POST（请求体）和 GET（query）两种调用方式
+        const req = ctx.request.body && Object.keys(ctx.request.body).length
+            ? ctx.request.body
+            : ctx.query
         console.log(req)
-        let pageIndex = req.pageNum
-        let pageSize = req.pageSize
+        // limit / offset 必须是数字，否则 Sequelize 会生成 LIMIT '10' 这样的非法 SQL
+        const pageIndex = Number(req.pageNum) || 1
+        const pageSize = Number(req.pageSize) || 10
         let result = await Role.findAndCountAll({
             limit: pageSize,
-            offset: pageIndex == 1 ? 0 : (pageIndex - 1) * pageSize
+            offset: pageIndex <= 1 ? 0 : (pageIndex - 1) * pageSize
         })
         console.log(result)
 
@@ -145,19 +149,25 @@ roleRouter.post('/pagelist', async (ctx, next) => {
     } catch (err) {
         ctx.body = {
             code: 201,
-            msg: '查找失败',
+            msg: '查找失败：' + err.message,
             data: err
         }
     }
 })
 
-roleRouter.get('/list', async (ctx, next) => {
-    try {
-        let req = ctx.request.body
-        console.log(req)
-        let result = await Role.findAll()
-        console.log(result)
-
+roleRouter.get('/getall', async (ctx, next) => {
+    try {  
+        // 表里是 role_name，且没有 name 列：查出来后把 roleName 映射成 name
+        const rows = await Role.findAll({
+            where: {
+                status:1,
+            },
+            attributes: ['id', 'roleName']
+        })
+        let result = rows.map((item) => ({
+            id: item.id,
+            name: item.roleName,
+        })) 
         ctx.response.status = 200;
         ctx.body = {
             code: 200,
@@ -168,7 +178,7 @@ roleRouter.get('/list', async (ctx, next) => {
         console.log(err)
         ctx.body = {
             code: 201,
-            msg: '查找失败',
+            msg: '查找失败：' + err.message,
             data: err
         }
     }
@@ -183,16 +193,14 @@ roleRouter.post('/findone', async (ctx, next) => {
                 roleid:roleid,
             },
 
-        })
-        
-
+        }) 
         ctx.response.status = 200
         ctx.body = {
             code: 200,
             msg: '数据查询成功',
             data: result
         }
-    } catch (err) {
+        } catch (err) {
         ctx.body = {
             code: 201,
             msg: '数据查询失败',

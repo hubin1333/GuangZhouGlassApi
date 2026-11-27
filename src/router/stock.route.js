@@ -50,24 +50,35 @@ router.get('/', (ctx) => {
 router.post('/pagelist', async (ctx) => {
   try {
     const req = ctx.request.body || {}
-    const { pageNum = 1, pageSize = 10, searchModel = {} } = req
-    const pageIndex = Number(pageNum)
-    const limit = Number(pageSize)
+    console.log('req:', JSON.stringify(req))
+    const pageIndex = Number(req.pageNum) || 1
+    const limit = Number(req.pageSize) || 10
+    const offset = (pageIndex - 1) * limit
 
-    const param = { isDelete: 0 }
+    const LIKE_FIELDS = ['orderNo']
+    const EXACT_FIELDS = ['goodsModel', 'goodsDesc', 'goodsSize', 'goodsColor','driverSide', 'hole', 'boxNo', 'brand', 'inboundTime', 'supplier','orderNoOriginal', 'customerOrderNo' ]
+    const where = { isDelete: 0 }
 
-    if (searchModel.goodsModel) {
-      param.goodsModel = { [Op.like]: `%${searchModel.goodsModel}%` }
-    }
-    if (searchModel.goodsColor) {
-      param.goodsColor = { [Op.like]: `%${searchModel.goodsColor}%` }
+    Object.entries(req).forEach(([key, value]) => {
+      if (!value && value !== 0) return
+      if (LIKE_FIELDS.includes(key)) {
+        where[key] = { [Op.like]: '%' + value + '%' }
+      } else if (EXACT_FIELDS.includes(key)) {
+        where[key] = value
+      }
+    })
+
+    if (req.startDate || req.endDate) {
+      where.createTime = {}
+      if (req.startDate) where.createTime[Op.gte] = req.startDate + ' 00:00:00'
+      if (req.endDate) where.createTime[Op.lte] = req.endDate + ' 23:59:59'
     }
 
     const { count, rows } = await InventoryBalance.findAndCountAll({
-      where: param,
+      where,
       order: [['id', 'DESC']],
       limit,
-      offset: (pageIndex - 1) * limit,
+      offset,
       include: [
         {
           model: Good,

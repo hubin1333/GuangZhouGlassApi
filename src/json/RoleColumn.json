@@ -1,0 +1,62 @@
+[
+    {
+        "label": "角色编号",
+        "prop": "roleNo",
+        "minWidth": "100px",
+        "align": "center",
+        "type": "input",
+        "tabCol": true,
+        "formCol": true,
+         "searchCol":true
+    },
+    {
+        "label": "角色名称",
+        "prop": "roleName",  
+        "minWidth": "100px",
+        "align": "center",
+        "type": "input",
+        "tabCol": true,
+        "formCol": true,
+        "searchCol":true  
+    },
+    {
+        "label": "角色描述",
+        "prop": "roleDesc",
+        "minWidth": "100px",
+        "align": "center",
+        "type": "input",
+        "tabCol": true,
+        "formCol": true,
+        "searchCol":true,
+        "options":[ ]
+    }, 
+    {
+        "label": "角色状态",
+        "prop": "status",
+        "minWidth": "100px", 
+        "align": "center",
+        "type": "select",
+        "tabCol": true,
+        "formCol": true,
+        "options":[
+            {
+                "label": "开启",
+                "value": "1"
+            },
+            {
+                "label": "停用",    
+                "value": "2"
+            }  
+        ]
+    }, 
+    {
+        "label": "备注",
+        "prop": "remark",
+        "minWidth": "150px",
+        "align": "left",
+        "type": "textarea",
+        "tabCol": true,
+        "formCol": true
+    } 
+    
+]
